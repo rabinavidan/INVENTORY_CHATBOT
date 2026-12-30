@@ -1,0 +1,21 @@
+id,child,category,type,size,color,season,brand,location,quantity,notes
+1,Noa,clothes,coat,110,blue,winter,Zara,hall closet,1,waterproof with hood
+2,Noa,clothes,dress,110,pink,summer,H&M,Noa's wardrobe,2,cotton with flowers
+3,Noa,clothes,t-shirt,104/110,white,summer,Next,Noa's wardrobe,4,short sleeves
+4,Noa,clothes,sweater,116,red,winter,Gap,storage box 1,1,thick knitted wool
+5,Noa,clothes,leggings,110,black,all,H&M,Noa's wardrobe,3,stretchy
+6,Noa,clothes,pajamas,110,purple/white,winter,Carter's,Noa's wardrobe,2,fleece with stars
+7,Noa,shoes,sandals,28,pink,summer,Crocs,shoe rack,1,for the beach
+8,Noa,shoes,sneakers,28,white/pink,all,Adidas,shoe rack,1,velcro
+9,Noa,shoes,boots,29,red,winter,Hunter,balcony cabinet,1,rubber rain boots
+10,Noa,shoes,ballet flats,28,blue,all,Zara,shoe rack,1,for parties
+11,Adam,clothes,jeans,128,blue,all,Levi's,Adam's drawer,2,adjustable waist
+12,Adam,clothes,t-shirt,128,green,summer,Next,Adam's drawer,3,dinosaur print
+13,Adam,clothes,hoodie,134,gray,winter,Nike,Adam's drawer,1,zip front
+14,Adam,clothes,coat,134,black,winter,Columbia,hall closet,1,padded ski jacket
+15,Adam,clothes,shorts,128,blue,summer,Gap,Adam's drawer,2,elastic waist
+16,Adam,clothes,shirt,128,white,all,Zara,Adam's drawer,1,buttoned for holidays and events
+17,Adam,clothes,swimsuit,128,blue/orange,summer,Speedo,storage box 2,1,
+18,Adam,shoes,sneakers,33,black,all,Nike,shoe rack,1,running shoes with laces
+19,Adam,shoes,sandals,33,brown,summer,Teva,shoe rack,1,
+20,Adam,shoes,boots,34,brown,winter,Timberland,balcony cabinet,1,leather and warm
