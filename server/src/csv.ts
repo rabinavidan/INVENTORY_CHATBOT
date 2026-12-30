@@ -6,7 +6,12 @@ const required = text.min(1, 'is empty');
 const lower = required.toLowerCase();
 /** "Blue/White" -> ["blue", "white"] */
 const list = lower
-  .transform((value) => value.split('/').map((part) => part.trim()).filter(Boolean))
+  .transform((value) =>
+    value
+      .split('/')
+      .map((part) => part.trim())
+      .filter(Boolean),
+  )
   .refine((parts) => parts.length > 0, 'is empty');
 
 const itemSchema = z.object({

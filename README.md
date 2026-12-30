@@ -14,30 +14,32 @@ Ask what clothes and shoes the kids have at home, by size, color, season or a lo
 Needs Docker and Node 22 or newer.
 
 ```bash
-docker compose up -d --wait
-cd server
 npm install
-npm run import -- ../data/sample-inventory.csv
+npm run db
+npm run import -- data/sample-inventory.csv
 npm run search -- "blue shoes size 28"
 ```
+
+For the web page, run `npm run dev:server` and `npm run dev:web` in two terminals.
 
 The first import downloads the embedding model (about 470 MB) to `server/.models`.
 
 ## Your own data
 
 Save your file as `data/inventory.csv` (git ignores it) with the same columns as
-`data/sample-inventory.csv`, then import it. Each import **replaces** the whole inventory, so the
+`data/sample-inventory.csv`, then run
+`npm run import -- data/inventory.csv`. Each import **replaces** the whole inventory, so the
 CSV is always the source of truth. If any row is invalid, nothing changes and every problem is
 listed with its line number.
 
-| Column | Values |
-|---|---|
-| `id` | Any unique value |
-| `child`, `type` | Any text |
-| `category` | `clothes`, `shoes` or `accessories` |
-| `size`, `color` | One value, or several separated by `/`, such as `104/110` |
-| `season` | `summer`, `winter` or `all` |
-| `quantity` | Whole number |
+| Column                       | Values                                                    |
+| ---------------------------- | --------------------------------------------------------- |
+| `id`                         | Any unique value                                          |
+| `child`, `type`              | Any text                                                  |
+| `category`                   | `clothes`, `shoes` or `accessories`                       |
+| `size`, `color`              | One value, or several separated by `/`, such as `104/110` |
+| `season`                     | `summer`, `winter` or `all`                               |
+| `quantity`                   | Whole number                                              |
 | `brand`, `location`, `notes` | Any text, or empty. Good notes make loose searches better |
 
 ## How search works
@@ -48,4 +50,26 @@ embedding model runs locally and is multilingual.
 
 ## Tests
 
-With the database running, in `server`: `npm test` and `npm run typecheck`. Tests use their own database.
+Everything needs `npm run db` first, except the unit and component tests.
+
+| Level               | Command                    | What it covers                                                | Where                     |
+| ------------------- | -------------------------- | ------------------------------------------------------------- | ------------------------- |
+| Unit                | `npm run test:unit`        | Pure logic: CSV rules, question parsing                       | `server/test/unit`        |
+| Integration and API | `npm run test:integration` | Search and HTTP endpoints on real pgvector and the real model | `server/test/integration` |
+| Component           | `npm run test:component`   | React components with a fake API                              | `web/test`                |
+| E2E                 | `npm run test:e2e`         | The built app in a browser, phone and desktop                 | `e2e`                     |
+
+`npm run check` runs everything. Tests create their own `test_*` databases and never touch your
+inventory. On your own computer, run `npx playwright install chromium` once before the E2E tests.
+
+## Quality gates
+
+Each milestone is a pull request into `main`, merged only when the **Quality gate** check is green.
+It needs all of these to pass:
+
+- Lint and formatting (`npm run format` fixes most problems) and type checks
+- No known high or critical vulnerabilities in production dependencies
+- Unit, integration, API, component and E2E tests
+- Coverage of at least 90% of statements, functions and lines and 80% of branches, in server and web
+
+Tests must never call the paid Claude API: from milestone 2 on, they use a fake Claude.
