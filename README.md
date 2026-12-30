@@ -64,8 +64,10 @@ inventory. On your own computer, run `npx playwright install chromium` once befo
 
 ## Quality gates
 
-Each milestone is a pull request into `main`, merged only when the **Quality gate** check is green.
-It needs all of these to pass:
+Each milestone gets its own branch, `milestone/<number>-<name>`, and a pull request into `main`. It is
+merged only when the **Quality gate** check is green, and the next milestone branches from the new `main`.
+
+The gate needs all of these to pass:
 
 - Lint and formatting (`npm run format` fixes most problems) and type checks
 - No known high or critical vulnerabilities in production dependencies
