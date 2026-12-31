@@ -25,6 +25,9 @@
     "test:component": "npm run test:component -w web --",
     "test:e2e": "npm run test:e2e -w e2e --",
     "test:live": "npm run test:live -w server --",
+    "eval": "npm run eval -w server",
+    "screenshots": "npm run screenshots -w e2e",
+    "app": "docker compose --profile app up --build --wait",
     "check": "npm run lint && npm run typecheck && npm run coverage -w server && npm run coverage -w web && npm run test:e2e"
   },
   "devDependencies": {

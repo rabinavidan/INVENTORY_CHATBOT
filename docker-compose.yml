@@ -13,5 +13,28 @@ services:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U inventory"]
       interval: 2s
       retries: 30
+  # The whole app in one container. Only started by `npm run app`.
+  app:
+    profiles: [app]
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    env_file:
+      - { path: .env, required: false }
+    environment:
+      DATABASE_URL: postgres://inventory:inventory@db:5432/inventory
+    # Open to the home network, so that phones can use it. The server insists on a password.
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8080/api/health').then((r) => process.exit(r.ok ? 0 : 1))",
+        ]
+      interval: 2s
+      retries: 30
 volumes:
   db-data:
