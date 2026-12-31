@@ -1,4 +1,4 @@
-import { parse } from 'csv-parse/sync';
+import { CsvError, parse } from 'csv-parse/sync';
 import { z } from 'zod';
 
 const text = z.string().trim();
@@ -24,9 +24,12 @@ const itemSchema = z.object({
   season: lower.pipe(z.enum(['summer', 'winter', 'all'])),
   brand: text,
   location: text,
-  quantity: text.regex(/^\d+$/, 'must be a whole number').transform(Number),
+  quantity: text.regex(/^\d{1,6}$/, 'must be a whole number').transform(Number),
   notes: text,
 });
+
+/** The file has a problem that the person who made it can fix. The message says which. */
+export class InvalidInventoryError extends Error {}
 
 export type Item = z.infer<typeof itemSchema>;
 
@@ -38,20 +41,29 @@ export function parseInventory(file: Uint8Array): Item[] {
   try {
     content = new TextDecoder('utf-8', { fatal: true }).decode(file);
   } catch {
-    throw new Error('The file is not UTF-8. In Excel, save it as "CSV UTF-8 (Comma delimited)".');
+    throw new InvalidInventoryError(
+      'The file is not UTF-8. In Excel, save it as "CSV UTF-8 (Comma delimited)".',
+    );
   }
 
   let header: string[] = [];
-  const rows = parse(content, {
-    columns: (names: string[]) => (header = names.map((name) => name.trim().toLowerCase())),
-    skip_empty_lines: true,
-    skip_records_with_empty_values: true,
-    info: true,
-  }) as unknown as { record: Record<string, string>; info: { lines: number } }[];
+  let rows: { record: Record<string, string>; info: { lines: number } }[];
+  try {
+    rows = parse(content, {
+      columns: (names: string[]) => (header = names.map((name) => name.trim().toLowerCase())),
+      skip_empty_lines: true,
+      skip_records_with_empty_values: true,
+      info: true,
+    }) as unknown as typeof rows;
+  } catch (error) {
+    // For example a row with too few columns, or a quote that is never closed.
+    if (error instanceof CsvError) throw new InvalidInventoryError(error.message);
+    throw error;
+  }
 
   const missing = COLUMNS.filter((column) => !header.includes(column));
-  if (missing.length) throw new Error(`Missing columns: ${missing.join(', ')}`);
-  if (!rows.length) throw new Error('The file has no items.');
+  if (missing.length) throw new InvalidInventoryError(`Missing columns: ${missing.join(', ')}`);
+  if (!rows.length) throw new InvalidInventoryError('The file has no items.');
 
   const items: Item[] = [];
   const errors: string[] = [];
@@ -68,6 +80,6 @@ export function parseInventory(file: Uint8Array): Item[] {
     seen.add(result.data.id);
     items.push(result.data);
   }
-  if (errors.length) throw new Error(errors.join('\n'));
+  if (errors.length) throw new InvalidInventoryError(errors.join('\n'));
   return items;
 }

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { buildApp } from '../server/src/app.ts';
+import { FamilyLogin } from '../server/src/auth.ts';
 import type { Item } from '../server/src/csv.ts';
 import { createTestDatabase } from '../server/test/database.ts';
 import { createClaudeWith, says, searchesFor } from '../server/test/fake-claude.ts';
@@ -23,4 +24,7 @@ const claude = createClaudeWith(({ messages }) => {
 
 const pool = await createTestDatabase('e2e');
 const webRoot = fileURLToPath(new URL('../web/dist', import.meta.url));
-await buildApp({ pool, claude, webRoot }).listen({ port: Number(process.env.PORT) });
+const login = new FamilyLogin('e2e family password');
+await buildApp({ pool, claude, login, dailyQuestions: 1000, webRoot }).listen({
+  port: Number(process.env.PORT),
+});
