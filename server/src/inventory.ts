@@ -22,6 +22,20 @@ export interface SearchResult {
   items: Item[];
 }
 
+/** Every value in use, so that filters can be given in the inventory's own words. */
+export type Vocabulary = Record<'child' | 'category' | 'type' | 'color' | 'season' | 'brand', string[]>;
+
+export async function getVocabulary(pool: pg.Pool): Promise<Vocabulary> {
+  const { rows } = await pool.query<Vocabulary>(`
+    SELECT array(SELECT DISTINCT child FROM items ORDER BY 1) AS child,
+           array(SELECT DISTINCT category FROM items ORDER BY 1) AS category,
+           array(SELECT DISTINCT type FROM items ORDER BY 1) AS type,
+           array(SELECT DISTINCT unnest(colors) FROM items ORDER BY 1) AS color,
+           array(SELECT DISTINCT season FROM items WHERE season <> 'all' ORDER BY 1) AS season,
+           array(SELECT DISTINCT brand FROM items WHERE brand <> '' ORDER BY 1) AS brand`);
+  return rows[0] as Vocabulary;
+}
+
 /** The text that is embedded. Fields with an exact filter mostly stay out, as they blur the meaning. */
 function describe(item: Item): string {
   return [`${item.type} (${item.category})`, item.notes, item.season === 'all' ? '' : item.season]

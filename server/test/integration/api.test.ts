@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { createPool } from '../../src/db.ts';
 import { createTestDatabase } from '../database.ts';
+import { createFakeClaude } from '../fake-claude.ts';
 
 let pool: pg.Pool;
 let app: ReturnType<typeof buildApp>;
@@ -10,7 +11,7 @@ const search = (payload: object) => app.inject({ method: 'POST', url: '/api/sear
 
 beforeAll(async () => {
   pool = await createTestDatabase('api');
-  app = buildApp({ pool });
+  app = buildApp({ pool, claude: createFakeClaude().claude });
 });
 afterAll(async () => {
   await app?.close();
@@ -48,7 +49,7 @@ test('health is ok while the database answers', async () => {
 
 test('without a database, health reports it and errors do not leak details', async () => {
   const deadPool = createPool('postgres://user:secret@127.0.0.1:1/none');
-  const broken = buildApp({ pool: deadPool });
+  const broken = buildApp({ pool: deadPool, claude: createFakeClaude().claude });
   expect((await broken.inject('/api/health')).statusCode).toBe(503);
   const response = await broken.inject({
     method: 'POST',

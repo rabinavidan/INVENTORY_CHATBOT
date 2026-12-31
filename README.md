@@ -5,7 +5,7 @@ Ask what clothes and shoes the kids have at home, by size, color, season or a lo
 ## Status
 
 - [x] **1. Search:** pgvector database, CSV import, search from the command line
-- [ ] **2. Chat API:** Claude answers questions using the search
+- [x] **2. Chat API:** Claude answers questions using the search
 - [ ] **3. Chat page:** React, designed for phones
 - [ ] **4. Online:** hosting, family password, CSV re-upload
 
@@ -18,6 +18,13 @@ npm install
 npm run db
 npm run import -- data/sample-inventory.csv
 npm run search -- "blue shoes size 28"
+```
+
+To chat with Claude, copy `.env.example` to `.env`, put your
+[Anthropic API key](https://platform.claude.com/settings/keys) in it, and run:
+
+```bash
+npm run chat
 ```
 
 For the web page, run `npm run dev:server` and `npm run dev:web` in two terminals.
@@ -48,6 +55,15 @@ Child, category, type, size, color, season and brand are exact SQL filters. A lo
 ("something warm for rain") is compared by meaning with pgvector and only affects the order. The
 embedding model runs locally and is multilingual.
 
+## How the chat works
+
+`POST /api/chat` takes the conversation so far, `{"messages": [{"role": "user", "text": "..."}]}`, and
+returns `{"reply": "..."}`. The server stores no conversations. Claude can see the inventory only through the
+search above, and it is told which children, types, colors and brands exist, so a question in another language
+still finds the right items.
+
+There is no login until milestone 4, and every question costs money, so do not put the server online yet.
+
 ## Tests
 
 Everything needs `npm run db` first, except the unit and component tests.
@@ -74,4 +90,6 @@ The gate needs all of these to pass:
 - Unit, integration, API, component and E2E tests
 - Coverage of at least 90% of statements, functions and lines and 80% of branches, in server and web
 
-Tests must never call the paid Claude API: from milestone 2 on, they use a fake Claude.
+These tests never call the paid Claude API: they use a fake Claude (`server/test/fake-claude.ts`). To check real
+answers after changing the prompt or the model, run `npm run test:live`. It needs an API key and is not part of
+the gate.
