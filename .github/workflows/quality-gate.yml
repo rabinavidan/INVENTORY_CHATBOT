@@ -3,7 +3,8 @@ name: Quality gate
 on:
   pull_request:
   push:
-    branches: [main]
+    # The default branch, under its current name and the usual one.
+    branches: [main, claude/wizardly-faraday-7bl9a0]
   workflow_dispatch:
 
 permissions:
@@ -67,7 +68,7 @@ jobs:
           path: server/.models
           key: models-${{ hashFiles('server/src/embeddings.ts') }}
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright install --with-deps --only-shell chromium webkit
       - run: npm run db
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v6
@@ -77,6 +78,28 @@ jobs:
           path: |
             e2e/playwright-report
             e2e/test-results
+
+  # These runners cannot run Linux containers, so everything that needs the database is tested on Linux only.
+  platforms:
+    name: Works on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:component
+      - run: npm run build -w web
+      - name: The embedding model runs
+        run: npm run test:integration -- embeddings
 
   image:
     name: Docker image
@@ -105,10 +128,10 @@ jobs:
   gate:
     name: Quality gate
     if: always()
-    needs: [static, component, server, e2e, image]
+    needs: [static, component, server, e2e, platforms, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "$RESULTS" = "success success success success success"
+      - run: test "$RESULTS" = "success success success success success success"
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}

@@ -8,9 +8,10 @@ export default defineConfig({
   forbidOnly: isCI,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
-  // Both run in Chromium. The phone comes first because that is how the bot will be used.
+  // The phones come first because that is how the bot will be used. The iPhone runs in WebKit, Safari's engine.
   projects: [
     { name: 'phone', use: devices['Pixel 7'] },
+    { name: 'iphone', use: devices['iPhone 15'] },
     { name: 'desktop', use: devices['Desktop Chrome'] },
   ],
   webServer: {
