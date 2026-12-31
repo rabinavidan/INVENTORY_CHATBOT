@@ -1,7 +1,10 @@
-import { expect, test } from 'vitest';
+import { beforeAll, expect, test } from 'vitest';
 import { embed } from '../../src/embeddings.ts';
 
 // Needs no database, so the quality gate also runs it on Windows and macOS.
+// The first run downloads the model, and hooks are given more time than tests.
+beforeAll(() => embed(['warm up']));
+
 test('the model runs on this system and understands both languages', async () => {
   const [question, hebrew, boots, swimsuit] = await embed([
     'something for the rain',
