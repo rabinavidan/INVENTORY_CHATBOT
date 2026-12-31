@@ -1,6 +1,6 @@
 # Kids' closet: a RAG chatbot over a family inventory
 
-[![Quality gate](https://github.com/rabinavidan/inventory_chatbot/actions/workflows/quality-gate.yml/badge.svg?branch=main)](https://github.com/rabinavidan/inventory_chatbot/actions/workflows/quality-gate.yml)
+[![Quality gate](https://github.com/rabinavidan/inventory_chatbot/actions/workflows/quality-gate.yml/badge.svg)](https://github.com/rabinavidan/inventory_chatbot/actions/workflows/quality-gate.yml)
 
 "Does Noa have rain boots, and where are they?" Ask in English or Hebrew, from a phone. Claude searches a
 PostgreSQL + pgvector database and answers only from what is really in the closet.
@@ -9,6 +9,8 @@ PostgreSQL + pgvector database and answers only from what is really in the close
 
 **Stack:** TypeScript · React · Fastify · PostgreSQL + pgvector · Claude with tool use · local multilingual
 embeddings · Vitest · Playwright · Docker · GitHub Actions
+
+**Runs on:** Windows, macOS and Linux. Use it from any browser, including iPhone and Android phones.
 
 ## What this project demonstrates
 
@@ -162,11 +164,19 @@ The page follows the phone's language and dark mode, and a bad CSV changes nothi
 
 ## Run it
 
-Needs Docker and Node 22 or newer, and an [Anthropic API key](https://platform.claude.com/settings/keys) for the
-chat.
+It works the same on Windows, macOS and Linux, because the app and its database run in Docker. You need an
+[Anthropic API key](https://platform.claude.com/settings/keys) for the chat, and these programs:
+
+|               | Windows                                                                                                   | macOS                                                                        |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Version       | 11, or 10 (22H2)                                                                                          | The current one or the two before it, on Apple silicon or Intel              |
+| Docker        | [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) with WSL 2 (the default) | [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) |
+| Node 22+, Git | `winget install OpenJS.NodeJS.LTS Git.Git`                                                                | `brew install node git`                                                      |
+| Terminal      | PowerShell                                                                                                | Terminal                                                                     |
+
+On Linux, use Docker Engine with the Compose plugin. Start Docker, then in the project folder:
 
 ```bash
-npm install
 cp .env.example .env
 ```
 
@@ -179,12 +189,36 @@ npm run app
 Open <http://localhost:8080>, sign in, press "Update list" and choose `data/sample-inventory.csv`. The first build
 downloads the embedding model and takes a few minutes. The app uses about 1 GB of memory.
 
-**On a phone:** connect it to the same Wi-Fi and open `http://<your computer's address>:8080`. Your computer has to
-be on. This is plain HTTP, so use it only on a network you trust. To stop, run `docker compose --profile app stop`.
+To stop, run `docker compose --profile app stop`. Your list is kept.
+
+### On an iPhone or Android phone
+
+1. Find your computer's address on the home network:
+   - Windows: run `ipconfig` and look for "IPv4 Address" under your Wi-Fi or Ethernet adapter.
+   - macOS: run `ipconfig getifaddr en0`. If it prints nothing, try `en1`.
+2. Connect the phone to the same Wi-Fi and open `http://<that address>:8080`.
+3. To keep it like an app, choose "Add to Home Screen" in the browser's menu.
+
+The computer has to be on and awake. This is plain HTTP, so use it only on a network you trust.
+
+### If something doesn't work
+
+| Problem                                                  | What to do                                                                                                      |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| "Cannot connect to the Docker daemon", or a missing pipe | Start Docker Desktop and wait until it says it is running                                                       |
+| Windows: "npm.ps1 cannot be loaded"                      | PowerShell blocks scripts. Type `npm.cmd` instead of `npm`                                                      |
+| Windows: works on the computer, but not on the phone     | Set the Wi-Fi to "Private network", and allow Docker Desktop in Windows Firewall                                |
+| macOS: works on the computer, but not on the phone       | In System Settings → Network → Firewall, allow incoming connections for Docker                                  |
+| "Port is already allocated"                              | Another program uses port 8080 or 5433. Stop it, or change the first number of the port in `docker-compose.yml` |
+| Hebrew looks broken, or "The file is not UTF-8"          | In Excel, save the file as "CSV UTF-8 (Comma delimited)"                                                        |
 
 ### For development
 
+This runs the code directly on your computer, on Windows, Linux or a Mac with Apple silicon. On an Intel Mac use
+`npm run app` instead: the embedding library has no version for it.
+
 ```bash
+npm install
 npm run db
 npm run import -- data/sample-inventory.csv
 ```
@@ -227,7 +261,8 @@ flowchart LR
     static["Lint, types, audit"]
     unit["Unit + API tests<br/>real pgvector, real embeddings,<br/>scripted Claude"]
     component["React component tests"]
-    e2e["End-to-end tests<br/>phone and desktop"]
+    e2e["End-to-end tests<br/>Android, iPhone, desktop"]
+    platforms["Windows and macOS<br/>tests, build, embedding model"]
     image["Docker image<br/>builds, starts, asks for password"]
   end
   subgraph manual["By hand, after changing the prompt or model"]
@@ -235,7 +270,7 @@ flowchart LR
     live["Live tests<br/>real Claude"]
     eval["Retrieval benchmark"]
   end
-  static & unit & component & e2e & image --> ok{"All green?"}
+  static & unit & component & e2e & platforms & image --> ok{"All green?"}
   ok -->|yes| merge["Ready to merge"]
   ok -->|no| fix["Fix first"]
   manual -.->|"informs"| merge
@@ -249,14 +284,17 @@ flowchart LR
 | Unit                | `npm run test:unit`        | Pure logic: CSV rules, sign-in, question parsing              | `server/test/unit`        |
 | Integration and API | `npm run test:integration` | Search and HTTP endpoints on real pgvector and the real model | `server/test/integration` |
 | Component           | `npm run test:component`   | React components with a fake API                              | `web/test`                |
-| End to end          | `npm run test:e2e`         | The built app in a browser, phone and desktop                 | `e2e`                     |
+| End to end          | `npm run test:e2e`         | The built app as on Android, iPhone (WebKit) and desktop      | `e2e`                     |
 | Live                | `npm run test:live`        | Real answers from the real Claude. Needs a key, costs money   | `server/test/live`        |
 | Retrieval           | `npm run eval`             | Ranking quality against a keyword baseline                    | `server/test/eval`        |
 
-`npm run check` runs everything in the gate except the dependency audit and the Docker image. Start the database
-first with `npm run db`, and once, run `npx playwright install chromium`. Tests use their own `test_*` databases and
+`npm run check` runs everything in the gate except the dependency audit, the Docker image and the other operating
+systems. Start the database first with `npm run db`, and once, run `npx playwright install chromium webkit`. Tests use their own `test_*` databases and
 never touch your list. Server and web must each keep at least 90% coverage of statements, functions and lines, and
 80% of branches.
+
+The gate runs the code on Windows and macOS too, but not the database or Docker there: GitHub's machines for those
+systems cannot run Linux containers. Those parts are tested on Linux, the same system the containers use everywhere.
 
 Each milestone was built on its own branch and merged through a pull request with a green gate.
 
