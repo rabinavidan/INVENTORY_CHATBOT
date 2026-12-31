@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "screenshots": "npm run build -w @inventory/web --prefix .. && tsx screenshots.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0"

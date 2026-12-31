@@ -84,25 +84,22 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - run: docker build -t closet .
-      - run: docker compose up -d --wait
-      - name: Refuses to go online without a password
-        run: "! docker run --rm closet"
+      - name: Refuses to be reachable without a password
+        run: |
+          docker compose --profile app build
+          ! docker compose --profile app run --rm app
       - name: Starts, serves the page and asks for the password
         run: |
-          docker run -d --name closet --network host --memory 2g \
-            -e APP_PASSWORD=only-for-this-check \
-            -e DATABASE_URL=postgres://inventory:inventory@127.0.0.1:5433/inventory closet
-          curl -sSf --retry 20 --retry-delay 1 --retry-all-errors localhost:8080/api/health
+          echo APP_PASSWORD=only-for-this-check > .env
+          npm run app
           curl -sSf localhost:8080 | grep '<div id="root">'
           test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT localhost:8080/api/inventory)" = 401
           curl -sSf -c cookies -H 'content-type: application/json' \
             -d '{"password":"only-for-this-check"}' localhost:8080/api/login
-          # The cookie is only sent over HTTPS, so pass it by hand.
-          curl -sSf -H "cookie: session=$(awk '$6 == "session" {print $7}' cookies)" \
-            -H 'content-type: text/csv' -T data/sample-inventory.csv localhost:8080/api/inventory | grep '"count":20'
+          curl -sSf -b cookies -H 'content-type: text/csv' \
+            -T data/sample-inventory.csv localhost:8080/api/inventory | grep '"count":20'
       - if: failure()
-        run: docker logs closet
+        run: docker compose --profile app logs app
 
   # The one check to require before merging. It fails if any job above failed or was skipped.
   gate:
