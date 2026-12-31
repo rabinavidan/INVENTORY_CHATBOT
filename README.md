@@ -6,7 +6,7 @@ Ask what clothes and shoes the kids have at home, by size, color, season or a lo
 
 - [x] **1. Search:** pgvector database, CSV import, search from the command line
 - [x] **2. Chat API:** Claude answers questions using the search
-- [ ] **3. Chat page:** React, designed for phones
+- [x] **3. Chat page:** React, designed for phones
 - [ ] **4. Online:** hosting, family password, CSV re-upload
 
 ## Run it
@@ -27,7 +27,8 @@ To chat with Claude, copy `.env.example` to `.env`, put your
 npm run chat
 ```
 
-For the web page, run `npm run dev:server` and `npm run dev:web` in two terminals.
+For the chat page, run `npm run dev:server` and `npm run dev:web` in two terminals and open
+<http://localhost:5173>. The page is in Hebrew when the phone or browser is, and in English otherwise.
 
 The first import downloads the embedding model (about 470 MB) to `server/.models`.
 
@@ -58,7 +59,8 @@ embedding model runs locally and is multilingual.
 ## How the chat works
 
 `POST /api/chat` takes the conversation so far, `{"messages": [{"role": "user", "text": "..."}]}`, and
-returns `{"reply": "..."}`. The server stores no conversations. Claude can see the inventory only through the
+returns `{"reply": "..."}`. The server stores no conversations: the page
+keeps the chat in the browser until "New chat" is pressed. Claude can see the inventory only through the
 search above, and it is told which children, types, colors and brands exist, so a question in another language
 still finds the right items.
 

@@ -1,5 +1,6 @@
-import { ask } from '../ask.ts';
 import { createPool } from '../db.ts';
+import { getVocabulary, searchItems } from '../inventory.ts';
+import { parseQuestion } from './parse-question.ts';
 
 const question = process.argv.slice(2).join(' ');
 if (!question) {
@@ -9,7 +10,8 @@ if (!question) {
 
 const pool = createPool();
 try {
-  const { filters, total, items } = await ask(pool, question);
+  const filters = parseQuestion(question, await getVocabulary(pool));
+  const { total, items } = await searchItems(pool, { ...filters, limit: 5 });
   const { query: _, ...exact } = filters;
   console.log('Exact filters:', Object.keys(exact).length ? exact : 'none, ranked by meaning');
   console.log(`Showing ${items.length} of ${total}`);

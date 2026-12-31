@@ -95,7 +95,7 @@ test.each([
   ['no messages', []],
   ['a blank message', [user('  ')]],
   ['an unknown role', [{ role: 'system', text: 'Hi' }]],
-  ['a message that is too long', [user('x'.repeat(4001))]],
+  ['a message that is too long', [user('x'.repeat(20_001))]],
   ['no question at the end', [user('Hi'), bot('Hello')]],
 ])('rejects %s without calling Claude', async (_name, messages) => {
   const fake = createFakeClaude();

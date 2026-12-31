@@ -1,9 +1,6 @@
-import type { SearchFilters, Vocabulary } from './inventory.ts';
+import type { SearchFilters, Vocabulary } from '../inventory.ts';
 
-/**
- * Turns words that exist in the
- * inventory ("blue", "shoes") and "size 28" into exact filters.
- */
+/** Turns words that exist in the inventory ("blue", "shoes") and "size 28" into exact filters. */
 export function parseQuestion(question: string, vocabulary: Vocabulary): SearchFilters {
   const filters: SearchFilters = { query: question };
   const size = question.match(/\bsize\s+(\S+)/i)?.[1];

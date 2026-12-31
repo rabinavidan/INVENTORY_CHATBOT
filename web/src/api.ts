@@ -1,26 +1,21 @@
-export interface Item {
-  id: string;
-  child: string;
-  type: string;
-  size: string[];
-  color: string[];
-  brand: string;
-  location: string;
-  quantity: number;
-  notes: string;
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
 }
 
-export interface SearchResult {
-  total: number;
-  items: Item[];
-}
+/** The server only looks at recent messages, so older ones are not sent. */
+const MAX_SENT = 20;
+const TIMEOUT_MS = 90_000;
 
-export async function search(question: string): Promise<SearchResult> {
-  const response = await fetch('/api/search', {
+/** Sends the conversation and returns the answer to its last message. */
+export async function askBot(messages: ChatMessage[], signal: AbortSignal): Promise<string> {
+  const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ messages: messages.slice(-MAX_SENT) }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
   });
-  if (!response.ok) throw new Error(`Search failed with status ${response.status}`);
-  return response.json();
+  if (!response.ok) throw new Error(`Chat failed with status ${response.status}`);
+  const { reply } = (await response.json()) as { reply: string };
+  return reply;
 }
