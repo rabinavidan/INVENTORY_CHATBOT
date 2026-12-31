@@ -1,45 +1,106 @@
 :root {
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
+  --page: light-dark(#ffffff, #16181d);
+  --bot: light-dark(#eef0f4, #282c34);
+  --accent: light-dark(#1f5fbf, #2f6fd0);
+  --line: light-dark(#d5d9e0, #3a3f49);
+}
+body {
+  margin: 0;
+  background: var(--page);
+}
+#root {
+  /* dvh shrinks with the browser's own bars, so the input stays visible. */
+  height: 100dvh;
+  max-width: 42rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+header,
+form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+header {
+  justify-content: space-between;
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--line);
+}
+h1 {
+  font-size: 1.15rem;
+  margin: 0;
 }
 main {
-  max-width: 36rem;
-  margin: 0 auto;
+  flex: 1;
+  overflow-y: auto;
   padding: 1rem;
 }
 form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-label {
-  flex-basis: 100%;
+  border-top: 1px solid var(--line);
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
 }
 input {
   flex: 1;
   min-width: 0;
+  background: transparent;
 }
 input,
 button {
-  /* 16px stops iPhones from zooming in on focus. */
+  /* 16px stops iPhones from zooming in on focus, and 44px is easy to tap. */
   font: inherit;
   font-size: 1rem;
-  padding: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.4rem;
 }
-ul {
-  list-style: none;
-  padding: 0;
+button {
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
-li {
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-radius: 0.5rem;
-  padding: 0.75rem;
-  margin-bottom: 0.75rem;
+button[type="submit"] {
+  background: var(--accent);
+  border-color: transparent;
+  color: #ffffff;
 }
-li h2 {
-  font-size: 1.1rem;
-  margin: 0;
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
-li p {
-  margin: 0.25rem 0 0;
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.message {
+  width: fit-content;
+  max-width: 85%;
+  box-sizing: border-box;
+  margin: 0 0 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 1.1rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.user {
+  background: var(--accent);
+  color: #ffffff;
+}
+[role="log"] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+[role="log"] .user {
+  align-self: flex-end;
+}
+.assistant {
+  background: var(--bot);
 }

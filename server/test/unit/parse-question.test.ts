@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseQuestion } from '../../src/parse-question.ts';
+import { parseQuestion } from '../../src/cli/parse-question.ts';
 
 const vocabulary = {
   child: ['Noa', 'Adam'],

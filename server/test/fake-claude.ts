@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-type Turn = Partial<Anthropic.Beta.BetaMessage> | { httpError: number };
+export type Turn = Partial<Anthropic.Beta.BetaMessage> | { httpError: number };
 
 export const says = (text: string): Turn => ({
   stop_reason: 'end_turn',
@@ -17,19 +17,15 @@ export const searchesFor = (...searches: object[]): Turn => ({
   })) as Anthropic.Beta.BetaContentBlock[],
 });
 
-/**
- * The real SDK with scripted answers instead of the network, so tests are free and repeatable.
- * `requests` holds what was sent to Claude.
- */
-export function createFakeClaude(...turns: Turn[]) {
-  const requests: Anthropic.Beta.MessageCreateParams[] = [];
-  const claude = new Anthropic({
+type Request = Anthropic.Beta.MessageCreateParams;
+
+/** The real SDK, answered by `respond` instead of the network, so tests are free and repeatable. */
+export function createClaudeWith(respond: (request: Request) => Turn): Anthropic {
+  return new Anthropic({
     apiKey: 'fake',
     maxRetries: 0,
     fetch: async (_url, init) => {
-      requests.push(JSON.parse(String(init?.body)));
-      const turn = turns.shift();
-      if (!turn) throw new Error('The fake Claude has no more scripted answers');
+      const turn = respond(JSON.parse(String(init?.body)));
       if ('httpError' in turn) {
         const error = { type: 'api_error', message: 'secret detail' };
         return Response.json({ type: 'error', error }, { status: turn.httpError });
@@ -44,6 +40,17 @@ export function createFakeClaude(...turns: Turn[]) {
         ...turn,
       });
     },
+  });
+}
+
+/** Gives the scripted answers in order. `requests` holds what was sent to Claude. */
+export function createFakeClaude(...turns: Turn[]) {
+  const requests: Request[] = [];
+  const claude = createClaudeWith((request) => {
+    requests.push(request);
+    const turn = turns.shift();
+    if (!turn) throw new Error('The fake Claude has no more scripted answers');
+    return turn;
   });
   return { claude, requests };
 }

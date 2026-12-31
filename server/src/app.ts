@@ -2,7 +2,6 @@ import Anthropic from '@anthropic-ai/sdk';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import type pg from 'pg';
-import { ask } from './ask.ts';
 import { type ChatMessage, chat, UnusableReplyError } from './chat.ts';
 
 export interface AppOptions {
@@ -12,12 +11,6 @@ export interface AppOptions {
   webRoot?: string;
   logger?: boolean;
 }
-
-const searchBody = {
-  type: 'object',
-  required: ['question'],
-  properties: { question: { type: 'string', maxLength: 500, pattern: '\\S' } },
-} as const;
 
 const chatBody = {
   type: 'object',
@@ -32,7 +25,8 @@ const chatBody = {
         required: ['role', 'text'],
         properties: {
           role: { enum: ['user', 'assistant'] },
-          text: { type: 'string', maxLength: 4000, pattern: '\\S' },
+          // Generous, because the bot's own long answers come back as history.
+          text: { type: 'string', maxLength: 20_000, pattern: '\\S' },
         },
       },
     },
@@ -61,10 +55,6 @@ export function buildApp({ pool, claude, webRoot, logger = false }: AppOptions) 
       return reply.code(503).send({ status: 'database unavailable' });
     }
   });
-
-  app.post<{ Body: { question: string } }>('/api/search', { schema: { body: searchBody } }, (request) =>
-    ask(pool, request.body.question),
-  );
 
   app.post<{ Body: { messages: ChatMessage[] } }>(
     '/api/chat',
