@@ -1,15 +1,15 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { Texts } from './texts.ts';
-import { useChat } from './useChat.ts';
+import type { useChat } from './useChat.ts';
 
 interface Props {
   texts: Texts;
-  onSignedOut: () => void;
+  chat: ReturnType<typeof useChat>;
   onUpdate: () => void;
 }
 
-export function Chat({ texts, onSignedOut, onUpdate }: Props) {
-  const { messages, waiting, failed, limitReached, send, retry, clear } = useChat(onSignedOut);
+export function Chat({ texts, chat, onUpdate }: Props) {
+  const { messages, waiting, failed, limitReached, send, retry, clear } = chat;
   const [draft, setDraft] = useState('');
   const end = useRef<HTMLDivElement>(null);
 

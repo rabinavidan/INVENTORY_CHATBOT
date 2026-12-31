@@ -4,6 +4,7 @@ import { Chat } from './Chat.tsx';
 import { Login } from './Login.tsx';
 import { textsFor } from './texts.ts';
 import { UpdateList } from './UpdateList.tsx';
+import { useChat } from './useChat.ts';
 
 type View = 'opening' | 'unreachable' | 'login' | 'chat' | 'update';
 
@@ -26,6 +27,8 @@ function followKeyboard() {
 export function App() {
   const { lang, dir, texts } = textsFor(navigator.language);
   const [view, setView] = useState<View>('opening');
+  // Kept here rather than in Chat, so that an answer is not lost while another view is open.
+  const chat = useChat(() => setView('login'));
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -48,7 +51,7 @@ export function App() {
   }, [open]);
 
   if (view === 'chat') {
-    return <Chat texts={texts} onSignedOut={() => setView('login')} onUpdate={() => setView('update')} />;
+    return <Chat texts={texts} chat={chat} onUpdate={() => setView('update')} />;
   }
   if (view === 'update') {
     return <UpdateList texts={texts} onSignedOut={() => setView('login')} onBack={() => setView('chat')} />;

@@ -101,3 +101,20 @@ test('an ended session during an upload asks for the password', async () => {
   await uploadFile();
   expect(await screen.findByLabelText('Family password')).toBeVisible();
 });
+
+test('an answer that arrives while the update page is open is kept', async () => {
+  let answer: (response: Response) => void = () => {};
+  stubApi({ '/api/session': signedIn(true) });
+  const other = fetch;
+  vi.stubGlobal('fetch', (path: string, init: RequestInit) =>
+    path === '/api/chat' ? new Promise((resolve) => (answer = resolve)) : other(path, init),
+  );
+  render(<App />);
+  await userEvent.type(await screen.findByRole('textbox'), 'A coat?{Enter}');
+  await userEvent.click(screen.getByRole('button', { name: 'Update list' }));
+  answer(Response.json({ reply: 'In the hall closet.' }));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByText('In the hall closet.')).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
