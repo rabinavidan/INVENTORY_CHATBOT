@@ -1,9 +1,7 @@
-import type { SearchFilters } from './inventory.ts';
-
-export type Vocabulary = Record<'child' | 'category' | 'type' | 'color' | 'season' | 'brand', string[]>;
+import type { SearchFilters, Vocabulary } from './inventory.ts';
 
 /**
- * Stand-in for Claude until milestone 2: turns words that exist in the
+ * Turns words that exist in the
  * inventory ("blue", "shoes") and "size 28" into exact filters.
  */
 export function parseQuestion(question: string, vocabulary: Vocabulary): SearchFilters {
