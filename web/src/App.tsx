@@ -1,12 +1,34 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { isSignedIn } from './api.ts';
+import { Chat } from './Chat.tsx';
+import { Login } from './Login.tsx';
 import { textsFor } from './texts.ts';
+import { UpdateList } from './UpdateList.tsx';
 import { useChat } from './useChat.ts';
+
+type View = 'opening' | 'unreachable' | 'login' | 'chat' | 'update';
+
+/** Keeps the page exactly as tall as the part that the phone's keyboard leaves visible. */
+function followKeyboard() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const resize = () => {
+    // Zooming in also shrinks the viewport, and multiplying by the scale undoes that.
+    const height = viewport.height * viewport.scale;
+    document.documentElement.style.setProperty('--visible-height', `${height}px`);
+    // iPhones scroll the page to show the input, which is not needed once the page fits.
+    if (viewport.scale === 1) window.scrollTo(0, 0);
+  };
+  resize();
+  viewport.addEventListener('resize', resize);
+  return () => viewport.removeEventListener('resize', resize);
+}
 
 export function App() {
   const { lang, dir, texts } = textsFor(navigator.language);
-  const { messages, waiting, failed, send, retry, clear } = useChat();
-  const [draft, setDraft] = useState('');
-  const end = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<View>('opening');
+  // Kept here rather than in Chat, so that an answer is not lost while another view is open.
+  const chat = useChat(() => setView('login'));
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -14,80 +36,43 @@ export function App() {
     document.title = texts.title;
   }, [lang, dir, texts]);
 
-  // Scroll down whenever the conversation changes
+  useEffect(followKeyboard, []);
+
+  const open = useCallback(async () => {
+    setView('opening');
+    try {
+      setView((await isSignedIn()) ? 'chat' : 'login');
+    } catch {
+      setView('unreachable');
+    }
+  }, []);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
-  }, [messages, waiting]);
+    open();
+  }, [open]);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!draft.trim() || waiting) return;
-    send(draft.trim());
-    setDraft('');
+  if (view === 'chat') {
+    return <Chat texts={texts} chat={chat} onUpdate={() => setView('update')} />;
   }
-
+  if (view === 'update') {
+    return <UpdateList texts={texts} onSignedOut={() => setView('login')} onBack={() => setView('chat')} />;
+  }
   return (
     <>
       <header>
         <h1>{texts.title}</h1>
-        {messages.length > 0 && (
-          <button type="button" onClick={clear}>
-            {texts.newChat}
-          </button>
-        )}
       </header>
-
       <main>
-        {messages.length === 0 && (
-          <div className="welcome">
-            <p>{texts.welcome}</p>
-            {texts.examples.map((example) => (
-              <button key={example} type="button" onClick={() => send(example)}>
-                {example}
-              </button>
-            ))}
-          </div>
-        )}
-        <div role="log">
-          {messages.map(({ role, text }, index) => (
-            // Messages are only ever added at the end, so the index is a stable key.
-            <p key={index} className={`message ${role}`} dir="auto">
-              {text}
-            </p>
-          ))}
-        </div>
-        {waiting && (
-          <p role="status" className="message assistant">
-            {texts.thinking}
-          </p>
-        )}
-        {failed && (
-          <div role="alert" className="failed">
-            {texts.failed}{' '}
-            <button type="button" onClick={retry}>
+        {view === 'opening' && <p role="status">{texts.thinking}</p>}
+        {view === 'unreachable' && (
+          <div role="alert">
+            {texts.unreachable}{' '}
+            <button type="button" onClick={open}>
               {texts.retry}
             </button>
           </div>
         )}
-        <div ref={end} />
+        {view === 'login' && <Login texts={texts} onSignedIn={() => setView('chat')} />}
       </main>
-
-      <form onSubmit={submit}>
-        <input
-          aria-label={texts.question}
-          placeholder={texts.question}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          maxLength={1000}
-          enterKeyHint="send"
-          autoComplete="off"
-          // The text decides its own direction, and an empty box follows the page.
-          dir={draft ? 'auto' : undefined}
-        />
-        <button type="submit" disabled={!draft.trim() || waiting}>
-          {texts.send}
-        </button>
-      </form>
     </>
   );
 }

@@ -49,6 +49,8 @@ export async function replaceInventory(pool: pg.Pool, items: Item[]) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    // Two uploads at once take turns. Searches are not blocked and see the old items until COMMIT.
+    await client.query('LOCK TABLE items IN EXCLUSIVE MODE');
     await client.query('DELETE FROM items');
     for (const [i, item] of items.entries()) {
       await client.query('INSERT INTO items VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)', [

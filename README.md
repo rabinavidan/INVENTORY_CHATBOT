@@ -36,7 +36,7 @@ The first import downloads the embedding model (about 470 MB) to `server/.models
 
 Save your file as `data/inventory.csv` (git ignores it) with the same columns as
 `data/sample-inventory.csv`, then run
-`npm run import -- data/inventory.csv`. Each import **replaces** the whole inventory, so the
+`npm run import -- data/inventory.csv`, or press "Update list" on the page. Each import **replaces** the whole inventory, so the
 CSV is always the source of truth. If any row is invalid, nothing changes and every problem is
 listed with its line number.
 
@@ -64,7 +64,25 @@ keeps the chat in the browser until "New chat" is pressed. Claude can see the in
 search above, and it is told which children, types, colors and brands exist, so a question in another language
 still finds the right items.
 
-There is no login until milestone 4, and every question costs money, so do not put the server online yet.
+## Put it online
+
+The `Dockerfile` builds one image with the server, the page and the embedding model. It runs on any host that
+offers 2 GB of memory and HTTPS, next to any Postgres that has pgvector. Configure it with environment variables,
+and enter the secret ones in the host's own settings, never in this repository:
+
+| Variable            | Secret | Meaning                                                                     |
+| ------------------- | ------ | --------------------------------------------------------------------------- |
+| `APP_PASSWORD`      | Yes    | The family password, at least 10 characters. Changing it signs everyone out |
+| `ANTHROPIC_API_KEY` | Yes    | Pays for the answers                                                        |
+| `DATABASE_URL`      | Yes    | `postgres://...`. The tables are created on the first start                 |
+| `DAILY_QUESTIONS`   | No     | Questions per day for the whole family, 100 by default                      |
+
+Run a single instance, because wrong passwords are counted in its memory: 20 in an hour lock the sign-in, while
+phones that are already signed in keep working. Also set a monthly spending limit in the
+[Claude Console](https://platform.claude.com/settings/limits).
+
+Then sign in and press "Update list" to upload your CSV. Without `APP_PASSWORD` the server only accepts
+connections from its own computer.
 
 ## Tests
 
@@ -72,7 +90,7 @@ Everything needs `npm run db` first, except the unit and component tests.
 
 | Level               | Command                    | What it covers                                                | Where                     |
 | ------------------- | -------------------------- | ------------------------------------------------------------- | ------------------------- |
-| Unit                | `npm run test:unit`        | Pure logic: CSV rules, question parsing                       | `server/test/unit`        |
+| Unit                | `npm run test:unit`        | Pure logic: CSV rules, sign-in, question parsing              | `server/test/unit`        |
 | Integration and API | `npm run test:integration` | Search and HTTP endpoints on real pgvector and the real model | `server/test/integration` |
 | Component           | `npm run test:component`   | React components with a fake API                              | `web/test`                |
 | E2E                 | `npm run test:e2e`         | The built app in a browser, phone and desktop                 | `e2e`                     |
@@ -90,6 +108,7 @@ The gate needs all of these to pass:
 - Lint and formatting (`npm run format` fixes most problems) and type checks
 - No known high or critical vulnerabilities in production dependencies
 - Unit, integration, API, component and E2E tests
+- The Docker image builds, starts, and lets nobody in without the password
 - Coverage of at least 90% of statements, functions and lines and 80% of branches, in server and web
 
 These tests never call the paid Claude API: they use a fake Claude (`server/test/fake-claude.ts`). To check real

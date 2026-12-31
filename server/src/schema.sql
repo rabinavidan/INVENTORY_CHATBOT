@@ -16,3 +16,13 @@ CREATE TABLE IF NOT EXISTS items (
   -- 384 dimensions = the model in embeddings.ts. A few hundred rows need no vector index.
   embedding vector(384) NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS usage (
+  day       date PRIMARY KEY,
+  questions integer NOT NULL
+);
+
+-- Supabase publishes tables through a web API. With row level security and no policies, that API sees
+-- nothing, while this server connects as the owner and is not affected.
+ALTER TABLE items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usage ENABLE ROW LEVEL SECURITY;

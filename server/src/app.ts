@@ -1,16 +1,35 @@
 import Anthropic from '@anthropic-ai/sdk';
+import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import Fastify from 'fastify';
+import Fastify, { type FastifyInstance } from 'fastify';
 import type pg from 'pg';
+import { type FamilyLogin, SESSION_SECONDS } from './auth.ts';
 import { type ChatMessage, chat, UnusableReplyError } from './chat.ts';
+import { InvalidInventoryError, parseInventory } from './csv.ts';
+import { replaceInventory } from './inventory.ts';
+import { countQuestion } from './usage.ts';
 
 export interface AppOptions {
   pool: pg.Pool;
   claude: Anthropic;
+  /** Leave it out only on your own computer: then anyone who can reach the server can use it. */
+  login?: FamilyLogin;
+  /** Every question costs money. */
+  dailyQuestions?: number;
   /** Folder with the built web page. Leave it out to serve only the API. */
   webRoot?: string;
   logger?: boolean;
 }
+
+const SESSION_COOKIE = 'session';
+/** Room for a few thousand items. */
+const MAX_CSV_BYTES = 256 * 1024;
+
+const loginBody = {
+  type: 'object',
+  required: ['password'],
+  properties: { password: { type: 'string', maxLength: 200 } },
+} as const;
 
 const chatBody = {
   type: 'object',
@@ -34,11 +53,12 @@ const chatBody = {
 } as const;
 
 /** Builds the app without listening on a port, so tests can call it directly. */
-export function buildApp({ pool, claude, webRoot, logger = false }: AppOptions) {
+export function buildApp({ pool, claude, login, dailyQuestions = 100, webRoot, logger = false }: AppOptions) {
   const app = Fastify({ logger });
+  app.register(fastifyCookie);
 
   app.setErrorHandler<Error & { statusCode?: number }>((error, request, reply) => {
-    const status = error.statusCode ?? 500;
+    const status = error instanceof InvalidInventoryError ? 400 : (error.statusCode ?? 500);
     if (status < 500) return reply.code(status).send({ error: error.message });
     request.log.error(error);
     if (error instanceof Anthropic.AnthropicError || error instanceof UnusableReplyError) {
@@ -56,17 +76,69 @@ export function buildApp({ pool, claude, webRoot, logger = false }: AppOptions) 
     }
   });
 
-  app.post<{ Body: { messages: ChatMessage[] } }>(
-    '/api/chat',
-    { schema: { body: chatBody } },
+  app.get('/api/session', async (request) => ({
+    signedIn: !login || login.isValid(request.cookies[SESSION_COOKIE]),
+  }));
+
+  app.post<{ Body: { password: string } }>(
+    '/api/login',
+    { schema: { body: loginBody } },
     async (request, reply) => {
-      const { messages } = request.body;
-      if (messages.at(-1)?.role !== 'user') {
-        return reply.code(400).send({ error: 'The last message must be a question from the user' });
+      if (!login) return reply.code(204).send();
+      const result = login.signIn(request.body.password);
+      if ('error' in result) {
+        return result.error === 'locked'
+          ? reply.code(429).send({ error: 'Too many wrong passwords. Try again in an hour' })
+          : reply.code(401).send({ error: 'Wrong password' });
       }
-      return { reply: await chat(claude, pool, messages) };
+      return reply
+        .setCookie(SESSION_COOKIE, result.token, {
+          path: '/',
+          httpOnly: true,
+          secure: true,
+          sameSite: 'strict',
+          maxAge: SESSION_SECONDS,
+        })
+        .code(204)
+        .send();
     },
   );
+
+  // Everything registered in here needs a session.
+  app.register(async (family: FastifyInstance) => {
+    family.addHook('onRequest', async (request, reply) => {
+      if (login && !login.isValid(request.cookies[SESSION_COOKIE])) {
+        return reply.code(401).send({ error: 'Sign in first' });
+      }
+    });
+
+    family.post<{ Body: { messages: ChatMessage[] } }>(
+      '/api/chat',
+      { schema: { body: chatBody } },
+      async (request, reply) => {
+        const { messages } = request.body;
+        if (messages.at(-1)?.role !== 'user') {
+          return reply.code(400).send({ error: 'The last message must be a question from the user' });
+        }
+        if (!(await countQuestion(pool, dailyQuestions))) {
+          return reply.code(429).send({ error: "Today's questions are used up" });
+        }
+        return { reply: await chat(claude, pool, messages) };
+      },
+    );
+
+    family.addContentTypeParser(
+      'text/csv',
+      { parseAs: 'buffer', bodyLimit: MAX_CSV_BYTES },
+      (_request, body, done) => done(null, body),
+    );
+    family.put('/api/inventory', async (request, reply) => {
+      if (!Buffer.isBuffer(request.body)) return reply.code(415).send({ error: 'Send a CSV file' });
+      const items = parseInventory(request.body);
+      await replaceInventory(pool, items);
+      return { count: items.length };
+    });
+  });
 
   if (webRoot) app.register(fastifyStatic, { root: webRoot });
   return app;

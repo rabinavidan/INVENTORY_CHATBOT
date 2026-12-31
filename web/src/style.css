@@ -11,8 +11,8 @@ body {
   background: var(--page);
 }
 #root {
-  /* dvh shrinks with the browser's own bars, so the input stays visible. */
-  height: 100dvh;
+  /* dvh follows the browser's own bars. App.tsx sets the variable, because dvh ignores the keyboard. */
+  height: var(--visible-height, 100dvh);
   max-width: 42rem;
   margin: 0 auto;
   display: flex;
@@ -72,6 +72,34 @@ button:disabled {
   opacity: 0.45;
   cursor: default;
 }
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 0;
+  border: 0;
+}
+.page label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 100%;
+}
+.page input {
+  flex: none;
+}
+input[type="file"] {
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.error {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .welcome {
   display: flex;
   flex-direction: column;
@@ -103,4 +131,8 @@ button:disabled {
 }
 .assistant {
   background: var(--bot);
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
 }
