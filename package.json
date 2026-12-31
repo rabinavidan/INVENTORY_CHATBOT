@@ -14,6 +14,7 @@
     "db": "docker compose up -d --wait",
     "import": "npm run import -w server --",
     "search": "npm run search -w server --",
+    "chat": "npm run chat -w server --",
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
     "lint": "biome check --error-on-warnings .",
@@ -23,6 +24,10 @@
     "test:integration": "npm run test:integration -w server --",
     "test:component": "npm run test:component -w web --",
     "test:e2e": "npm run test:e2e -w e2e --",
+    "test:live": "npm run test:live -w server --",
+    "eval": "npm run eval -w server",
+    "screenshots": "npm run screenshots -w e2e",
+    "app": "docker compose --profile app up --build --wait",
     "check": "npm run lint && npm run typecheck && npm run coverage -w server && npm run coverage -w web && npm run test:e2e"
   },
   "devDependencies": {

@@ -16,3 +16,8 @@ CREATE TABLE IF NOT EXISTS items (
   -- 384 dimensions = the model in embeddings.ts. A few hundred rows need no vector index.
   embedding vector(384) NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS usage (
+  day       date PRIMARY KEY,
+  questions integer NOT NULL
+);

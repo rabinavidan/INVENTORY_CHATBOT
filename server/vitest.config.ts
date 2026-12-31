@@ -19,6 +19,15 @@ export default defineConfig({
           testTimeout: 30_000,
         },
       },
+      {
+        // Asks the real Claude, which costs money, so it runs by hand and never in the quality gate.
+        test: {
+          name: 'live',
+          include: ['test/live/**/*.test.ts'],
+          hookTimeout: 180_000,
+          testTimeout: 60_000,
+        },
+      },
     ],
   },
 });

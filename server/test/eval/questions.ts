@@ -1,0 +1,23 @@
+/** Loose questions, with the ids in data/sample-inventory.csv that are a right answer to them. */
+export const QUESTIONS: { question: string; expected: string[] }[] = [
+  { question: 'something for the swimming pool', expected: ['17'] },
+  { question: 'keeps feet dry in puddles', expected: ['9'] },
+  { question: 'what to wear in the snow', expected: ['14', '20'] },
+  { question: 'something to sleep in', expected: ['6'] },
+  { question: 'jacket for skiing', expected: ['14'] },
+  { question: 'nice shoes for a birthday party', expected: ['10'] },
+  { question: 'elegant outfit for a wedding', expected: ['16', '2'] },
+  { question: 'beach footwear', expected: ['7', '19'] },
+  { question: 'top with a T-Rex on it', expected: ['12'] },
+  { question: 'shoes for jogging', expected: ['18'] },
+  { question: 'cozy wool pullover', expected: ['4'] },
+  { question: 'denim trousers', expected: ['11'] },
+  { question: 'בגד ים לבריכה', expected: ['17'] },
+  { question: 'מגפיים לגשם', expected: ['9'] },
+  { question: 'פיג׳מה חמה', expected: ['6'] },
+  { question: 'מעיל לסקי', expected: ['14'] },
+  { question: 'נעליים למסיבה', expected: ['10'] },
+  { question: 'שמלה עם פרחים', expected: ['2'] },
+  { question: 'סוודר צמר', expected: ['4'] },
+  { question: 'נעלי ריצה', expected: ['18'] },
+];

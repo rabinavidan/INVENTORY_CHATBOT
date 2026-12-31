@@ -78,14 +78,37 @@ jobs:
             e2e/playwright-report
             e2e/test-results
 
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Refuses to be reachable without a password
+        run: |
+          docker compose --profile app build
+          ! docker compose --profile app run --rm app
+      - name: Starts, serves the page and asks for the password
+        run: |
+          echo APP_PASSWORD=only-for-this-check > .env
+          npm run app
+          curl -sSf localhost:8080 | grep '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT localhost:8080/api/inventory)" = 401
+          curl -sSf -c cookies -H 'content-type: application/json' \
+            -d '{"password":"only-for-this-check"}' localhost:8080/api/login
+          curl -sSf -b cookies -H 'content-type: text/csv' \
+            -T data/sample-inventory.csv localhost:8080/api/inventory | grep '"count":20'
+      - if: failure()
+        run: docker compose --profile app logs app
+
   # The one check to require before merging. It fails if any job above failed or was skipped.
   gate:
     name: Quality gate
     if: always()
-    needs: [static, component, server, e2e]
+    needs: [static, component, server, e2e, image]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "$RESULTS" = "success success success success"
+      - run: test "$RESULTS" = "success success success success success"
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
