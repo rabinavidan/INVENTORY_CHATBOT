@@ -54,7 +54,7 @@ const chatBody = {
 
 /** Builds the app without listening on a port, so tests can call it directly. */
 export function buildApp({ pool, claude, login, dailyQuestions = 100, webRoot, logger = false }: AppOptions) {
-  const app = Fastify({ logger });
+  const app = Fastify({ logger, trustProxy: true });
   app.register(fastifyCookie);
 
   app.setErrorHandler<Error & { statusCode?: number }>((error, request, reply) => {
@@ -95,7 +95,8 @@ export function buildApp({ pool, claude, login, dailyQuestions = 100, webRoot, l
         .setCookie(SESSION_COOKIE, result.token, {
           path: '/',
           httpOnly: true,
-          secure: true,
+          // HTTPS only when the page is on HTTPS. At home, phones open it as http://192.168.x.x.
+          secure: 'auto',
           sameSite: 'strict',
           maxAge: SESSION_SECONDS,
         })

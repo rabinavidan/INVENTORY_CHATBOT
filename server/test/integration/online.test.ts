@@ -54,7 +54,16 @@ test('the family password opens the chat', async () => {
 
   const response = await signIn(app);
   expect(response.statusCode).toBe(204);
-  expect(response.cookies[0]).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict' });
+  // At home, over plain HTTP, phones would refuse a cookie that is marked secure.
+  expect(response.cookies[0]).toMatchObject({ httpOnly: true });
+  expect(response.cookies[0]).not.toHaveProperty('secure');
+  const https = await app.inject({
+    method: 'POST',
+    url: '/api/login',
+    headers: { 'x-forwarded-proto': 'https' },
+    payload: { password: PASSWORD },
+  });
+  expect(https.cookies[0]).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict' });
 
   const cookies = await sessionOf(app);
   expect((await app.inject({ url: '/api/session', cookies })).json()).toEqual({ signedIn: true });

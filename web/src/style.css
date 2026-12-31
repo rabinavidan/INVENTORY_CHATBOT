@@ -63,6 +63,11 @@ button {
   color: inherit;
   cursor: pointer;
 }
+header button {
+  padding: 0 0.8rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
 button[type="submit"] {
   background: var(--accent);
   border-color: transparent;

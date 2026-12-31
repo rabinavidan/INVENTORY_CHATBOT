@@ -13,6 +13,7 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:live": "node --env-file-if-exists=../.env ../node_modules/vitest/vitest.mjs run --project live",
+    "eval": "tsx test/eval/retrieval.ts",
     "coverage": "vitest run --coverage --project unit --project integration"
   },
   "dependencies": {
