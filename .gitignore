@@ -4,3 +4,6 @@ dist/
 server/.models/
 # your real inventory stays local
 data/inventory.csv
+coverage/
+test-results/
+playwright-report/

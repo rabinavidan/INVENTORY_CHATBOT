@@ -38,8 +38,17 @@ export async function replaceInventory(pool: pg.Pool, items: Item[]) {
     await client.query('DELETE FROM items');
     for (const [i, item] of items.entries()) {
       await client.query('INSERT INTO items VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)', [
-        item.id, item.child, item.category, item.type, item.size, item.color,
-        item.season, item.brand, item.location, item.quantity, item.notes,
+        item.id,
+        item.child,
+        item.category,
+        item.type,
+        item.size,
+        item.color,
+        item.season,
+        item.brand,
+        item.location,
+        item.quantity,
+        item.notes,
         toSql(embeddings[i]!),
       ]);
     }

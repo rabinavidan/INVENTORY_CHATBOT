@@ -1,28 +1,16 @@
-import { readFile } from 'node:fs/promises';
 import type pg from 'pg';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { parseInventory, type Item } from '../src/csv.ts';
-import { applySchema, createPool } from '../src/db.ts';
-import { replaceInventory, searchItems, type SearchFilters } from '../src/inventory.ts';
-
-// A separate database, so running the tests never touches the imported inventory.
-const SERVER = process.env.TEST_DATABASE_SERVER ?? 'postgres://inventory:inventory@127.0.0.1:5433';
-const NAME = 'inventory_test';
+import type { Item } from '../../src/csv.ts';
+import { replaceInventory, type SearchFilters, searchItems } from '../../src/inventory.ts';
+import { createTestDatabase, sampleItems } from '../database.ts';
 
 let pool: pg.Pool;
 let sample: Item[];
-const ids = async (filters: SearchFilters) =>
-  (await searchItems(pool, filters)).items.map((item) => item.id);
+const ids = async (filters: SearchFilters) => (await searchItems(pool, filters)).items.map((item) => item.id);
 
 beforeAll(async () => {
-  const admin = createPool(`${SERVER}/postgres`);
-  await admin.query(`DROP DATABASE IF EXISTS ${NAME}`);
-  await admin.query(`CREATE DATABASE ${NAME}`);
-  await admin.end();
-  pool = createPool(`${SERVER}/${NAME}`);
-  await applySchema(pool);
-  sample = parseInventory(await readFile(new URL('../../data/sample-inventory.csv', import.meta.url)));
-  await replaceInventory(pool, sample);
+  pool = await createTestDatabase('inventory');
+  sample = await sampleItems();
 });
 afterAll(() => pool?.end());
 
@@ -61,7 +49,7 @@ test('importing again drops removed rows, and a failed import changes nothing', 
   try {
     await replaceInventory(pool, sample.slice(0, 3));
     expect((await searchItems(pool, {})).total).toBe(3);
-    await expect(replaceInventory(pool, [sample[0]!, sample[0]!])).rejects.toThrow();
+    await expect(replaceInventory(pool, [...sample.slice(0, 1), ...sample.slice(0, 1)])).rejects.toThrow();
     expect((await searchItems(pool, {})).total).toBe(3);
   } finally {
     await replaceInventory(pool, sample);
